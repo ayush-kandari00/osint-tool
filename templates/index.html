@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Multi-Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <div class="inline-block p-4 bg-white rounded-2xl shadow-lg mb-4">
+                <i class="fas fa-search text-4xl text-blue-600"></i>
+            </div>
+            <h1 class="text-5xl font-bold text-gray-800 mb-4">OSINT Multi-Tool</h1>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                Advanced Open Source Intelligence gathering tool for phone validation and username search across social media platforms.
+            </p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
+            <!-- Tabs Navigation -->
+            <div class="flex bg-gray-50 border-b">
+                <button id="phoneTab" class="tab-button flex-1 py-6 px-8 text-center font-semibold text-lg border-b-2 border-blue-600 text-blue-600 bg-white transition-all duration-300">
+                    <i class="fas fa-phone mr-3"></i>Phone Validation
+                </button>
+                <button id="usernameTab" class="tab-button flex-1 py-6 px-8 text-center font-semibold text-lg text-gray-500 hover:text-gray-700 transition-all duration-300">
+                    <i class="fas fa-user-secret mr-3"></i>Username Search
+                </button>
+            </div>
+
+            <!-- Phone Validation Section -->
+            <div id="phoneSection" class="section p-8">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Phone Number Validation</h2>
+                    <p class="text-gray-600">Validate phone numbers and get detailed carrier information using NumVerify API.</p>
+                </div>
+                
+                <form id="phoneForm" class="space-y-6">
+                    <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-mobile-alt mr-2"></i>Phone Number
+                        </label>
+                        <input 
+                            type="text" 
+                            id="phone" 
+                            name="phone"
+                            placeholder="+919876543210 (with country code)"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300"
+                            required
+                        >
+                        <p class="text-sm text-gray-500 mt-1">Include country code (e.g., +1 for US, +91 for India)</p>
+                    </div>
+                    
+                    <button 
+                        type="submit"
+                        id="phoneSubmit"
+                        class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 transition-all duration-300 font-semibold flex items-center justify-center"
+                    >
+                        <i class="fas fa-search mr-2"></i>Validate Phone Number
+                    </button>
+                </form>
+                
+                <div id="phoneResult" class="mt-8 hidden"></div>
+            </div>
+
+            <!-- Username Search Section -->
+            <div id="usernameSection" class="section p-8 hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Username Search</h2>
+                    <p class="text-gray-600">Search for usernames across 300+ social media platforms using Sherlock.</p>
+                </div>
+                
+                <form id="usernameForm" class="space-y-6">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-at mr-2"></i>Username
+                        </label>
+                        <input 
+                            type="text" 
+                            id="username" 
+                            name="username"
+                            placeholder="johndoe"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-300"
+                            required
+                        >
+                        <p class="text-sm text-gray-500 mt-1">Enter the username to search across social media platforms</p>
+                    </div>
+                    
+                    <button 
+                        type="submit"
+                        id="usernameSubmit"
+                        class="w-full bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 focus:ring-4 focus:ring-green-200 transition-all duration-300 font-semibold flex items-center justify-center"
+                    >
+                        <i class="fas fa-search mr-2"></i>Search Username
+                    </button>
+                </form>
+                
+                <div id="usernameResult" class="mt-8 hidden"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-12 text-gray-500">
+            <p>OSINT Multi-Tool v1.0 • Built with Flask & Sherlock</p>
+        </div>
+    </div>
+
+    <script>
+        // Tab Management
+        function showSection(sectionName) {
+            // Hide all sections and reset tabs
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.querySelectorAll('.tab-button').forEach(tab => {
+                tab.classList.remove('border-blue-600', 'text-blue-600', 'bg-white');
+                tab.classList.add('text-gray-500');
+            });
+
+            // Show selected section and activate tab
+            document.getElementById(sectionName + 'Section').classList.remove('hidden');
+            document.getElementById(sectionName + 'Tab').classList.add('border-blue-600', 'text-blue-600', 'bg-white');
+        }
+
+        // Event listeners for tabs
+        document.getElementById('phoneTab').addEventListener('click', () => showSection('phone'));
+        document.getElementById('usernameTab').addEventListener('click', () => showSection('username'));
+
+        // Phone Validation Form
+        document.getElementById('phoneForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const phone = document.getElementById('phone').value.trim();
+            const submitBtn = document.getElementById('phoneSubmit');
+            const resultDiv = document.getElementById('phoneResult');
+
+            // Show loading state
+            submitBtn.innerHTML = '<div class="loading-spinner mr-2"></div> Validating...';
+            submitBtn.disabled = true;
+            
+            resultDiv.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/validate-phone', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ number: phone })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-6 fade-in">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-exclamation-triangle text-red-500 text-xl mr-3"></i>
+                                <h3 class="text-lg font-semibold text-red-800">Validation Failed</h3>
+                            </div>
+                            <p class="text-red-700">${data.error}</p>
+                        </div>
+                    `;
+                } else {
+                    const info = data.data;
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-6 fade-in">
+                            <div class="flex items-center mb-4">
+                                <i class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                                <h3 class="text-lg font-semibold text-green-800">Phone Number Validated</h3>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div><strong>Valid:</strong> ${info.valid ? '✅ Yes' : '❌ No'}</div>
+                                <div><strong>Number:</strong> ${info.number}</div>
+                                <div><strong>Local Format:</strong> ${info.local_format}</div>
+                                <div><strong>International Format:</strong> ${info.international_format}</div>
+                                <div><strong>Country Prefix:</strong> ${info.country_prefix}</div>
+                                <div><strong>Country Code:</strong> ${info.country_code}</div>
+                                <div><strong>Country Name:</strong> ${info.country_name}</div>
+                                <div><strong>Location:</strong> ${info.location || 'N/A'}</div>
+                                <div><strong>Carrier:</strong> ${info.carrier || 'N/A'}</div>
+                                <div><strong>Line Type:</strong> ${info.line_type || 'N/A'}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-6 fade-in">
+                        <div class="flex items-center mb-3">
+                            <i class="fas fa-exclamation-triangle text-red-500 text-xl mr-3"></i>
+                            <h3 class="text-lg font-semibold text-red-800">Network Error</h3>
+                        </div>
+                        <p class="text-red-700">${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                resultDiv.classList.remove('hidden');
+                submitBtn.innerHTML = '<i class="fas fa-search mr-2"></i>Validate Phone Number';
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Username Search Form
+        document.getElementById('usernameForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const submitBtn = document.getElementById('usernameSubmit');
+            const resultDiv = document.getElementById('usernameResult');
+
+            // Show loading state
+            submitBtn.innerHTML = '<div class="loading-spinner mr-2"></div> Searching...';
+            submitBtn.disabled = true;
+            
+            resultDiv.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/search-username', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ username: username })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-6 fade-in">
+                            <div class="flex items-center mb-3">
+                                <i class="fas fa-exclamation-triangle text-red-500 text-xl mr-3"></i>
+                                <h3 class="text-lg font-semibold text-red-800">Search Failed</h3>
+                            </div>
+                            <p class="text-red-700">${data.error}</p>
+                        </div>
+                    `;
+                } else {
+                    if (data.platforms && data.platforms.length > 0) {
+                        const platformsHTML = data.platforms.map(platform => `
+                            <div class="flex items-center justify-between py-3 px-4 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors duration-200">
+                                <div class="flex items-center">
+                                    <span class="text-xl mr-3">${platform.icon}</span>
+                                    <span class="font-medium text-gray-800">${platform.platform}</span>
+                                </div>
+                                <a href="${platform.url}" target="_blank" class="text-blue-600 hover:text-blue-800 font-semibold flex items-center">
+                                    Visit <i class="fas fa-external-link-alt ml-2"></i>
+                                </a>
+                            </div>
+                        `).join('');
+
+                        resultDiv.innerHTML = `
+                            <div class="fade-in">
+                                <div class="bg-green-50 border border-green-200 rounded-lg p-6 mb-4">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                                        <h3 class="text-lg font-semibold text-green-800">Search Complete</h3>
+                                    </div>
+                                    <p class="text-green-700 mt-2">Found ${data.platforms_found} platforms for <strong>${data.username}</strong></p>
+                                </div>
+                                <div class="space-y-3 max-h-96 overflow-y-auto">
+                                    ${platformsHTML}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 fade-in">
+                                <div class="flex items-center">
+                                    <i class="fas fa-info-circle text-yellow-500 text-xl mr-3"></i>
+                                    <h3 class="text-lg font-semibold text-yellow-800">No Results Found</h3>
+                                </div>
+                                <p class="text-yellow-700 mt-2">No social media platforms found for username <strong>${data.username}</strong></p>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-6 fade-in">
+                        <div class="flex items-center mb-3">
+                            <i class="fas fa-exclamation-triangle text-red-500 text-xl mr-3"></i>
+                            <h3 class="text-lg font-semibold text-red-800">Network Error</h3>
+                        </div>
+                        <p class="text-red-700">${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                resultDiv.classList.remove('hidden');
+                submitBtn.innerHTML = '<i class="fas fa-search mr-2"></i>Search Username';
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Initialize first tab
+        showSection('phone');
+    </script>
+</body>
+</html>
