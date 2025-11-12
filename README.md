@@ -22,4 +22,4 @@ A powerful Open Source Intelligence (OSINT) web application built with Flask for
 1. **Clone the repository**
    ```bash
    git clone https://github.com/ayush-kandari00/osint-tools.git
-   cd osint-tools
+   cd osint-tools# osint-tool2
